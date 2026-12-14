@@ -13,6 +13,26 @@ jobs:
       - run: cat gradle_patch.gradle >> android/app/build.gradle
       - run: sed -i -E 's/(kotlin.android" version ")[^"]+/\11.9.24/' android/settings.gradle
       - run: rm -f test/widget_test.dart && flutter pub get && flutter test
+      - name: Use a Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def swap = { repos ->
+              repos.configureEach { r ->
+                  if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) {
+                      r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+                  }
+              }
+          }
+          beforeSettings { s ->
+              swap(s.pluginManagement.repositories)
+              swap(s.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+              swap(buildscript.repositories)
+              swap(repositories)
+          }
+          EOF
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with: {name: expiry-radar-apk, path: build/app/outputs/flutter-apk/app-debug.apk}
