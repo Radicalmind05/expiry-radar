@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/seed_food_baselines.dart';
 import '../services/preferences_service.dart';
 import '../services/receipts.dart';
+import '../widgets/supporter_tip_dialog.dart';
 import 'onboarding_screen.dart';
 import 'vault_stats_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -49,6 +50,13 @@ class _HomeState extends State<RadarHomeScreen> {
     await Db.setStatus(i.id, status);
     await Notifications.cancel(i);
     await load();
+    if (status == 'completed') {
+      final wins = (Prefs.p.getInt('wins') ?? 0) + 1;
+      await Prefs.p.setInt('wins', wins);
+      if ([3, 12, 40].contains(wins) && mounted) {
+        showDialog(context: context, builder: (_) => const TipDialog());
+      }
+    }
   }
 
   Future<void> open(Widget screen) async {

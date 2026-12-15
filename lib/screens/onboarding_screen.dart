@@ -5,6 +5,7 @@ import '../data/database_helper.dart';
 import '../models/expiry_item.dart';
 import '../services/notification_service.dart';
 import '../services/preferences_service.dart';
+import '../widgets/supporter_tip_dialog.dart';
 import 'radar_home_screen.dart';
 
 /// First-run setup, and the settings screen afterwards.
@@ -55,6 +56,17 @@ class _SetupState extends State<SetupScreen> {
                   setState(() {});
                 }),
         ])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(value: ThemeMode.system, label: Text('System')),
+              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+            ],
+            selected: {Prefs.theme.value},
+            onSelectionChanged: (s) async {
+              await Prefs.setTheme(s.first);
+              setState(() {});
+            })),
         if (widget.firstRun)
           Padding(padding: const EdgeInsets.all(16), child: FilledButton(
               onPressed: () async {
@@ -64,6 +76,7 @@ class _SetupState extends State<SetupScreen> {
               },
               child: const Text('Start tracking')))
         else ...[
+          ListTile(title: const Text('Tip jar'), onTap: () => showDialog(context: context, builder: (_) => const TipDialog())),
           ListTile(title: const Text('Send a test notification'), onTap: Notifications.test),
           ListTile(title: const Text('Copy backup (without photos)'), onTap: () async {
             final all = (await Db.all()).map((i) => i.toMap()).toList();
