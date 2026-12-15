@@ -13,6 +13,7 @@ jobs:
       - run: cat gradle_patch.gradle >> android/app/build.gradle
       - run: sed -i -E 's/(kotlin.android" version ")[^"]+/\11.9.24/' android/settings.gradle
       - run: rm -f test/widget_test.dart && flutter pub get && flutter test
+      - run: dart run flutter_launcher_icons
       - name: Use a Maven Central mirror
         run: |
           mkdir -p ~/.gradle/init.d
@@ -34,5 +35,16 @@ jobs:
           }
           EOF
       - run: flutter build apk --debug
+      - name: Shrink rules for the text reader
+        run: |
+          cat > android/app/proguard-rules.pro <<'EOF'
+          -dontwarn com.google.mlkit.vision.text.chinese.**
+          -dontwarn com.google.mlkit.vision.text.devanagari.**
+          -dontwarn com.google.mlkit.vision.text.japanese.**
+          -dontwarn com.google.mlkit.vision.text.korean.**
+          EOF
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with: {name: expiry-radar-release, path: 'build/app/outputs/flutter-apk/*-release.apk'}
       - uses: actions/upload-artifact@v4
         with: {name: expiry-radar-apk, path: build/app/outputs/flutter-apk/app-debug.apk}
