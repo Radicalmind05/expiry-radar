@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/seed_food_baselines.dart';
 import '../services/preferences_service.dart';
 import '../services/receipts.dart';
+import '../widgets/edit_item_dialog.dart';
 import '../widgets/supporter_tip_dialog.dart';
 import 'onboarding_screen.dart';
 import 'vault_stats_screen.dart';
@@ -83,12 +84,22 @@ class _HomeState extends State<RadarHomeScreen> {
     }
   }
 
+  Future<void> edit(ExpiryItem i) async {
+    final r = await showDialog<ExpiryItem>(context: context, builder: (_) => EditItemDialog(item: i));
+    if (r == null) return;
+    await Notifications.cancel(i);
+    await Db.save(r);
+    await Notifications.schedule(r);
+    await load();
+  }
+
   void details(ExpiryItem i) => showModalBottomSheet(context: context, builder: (sheet) {
         Widget action(String label, Future<void> Function() run) => ListTile(
             title: Text(label), onTap: () { Navigator.pop(sheet); run(); });
         return SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(i.title, style: Theme.of(context).textTheme.titleLarge)),
           if (i.imagePath != null) action('View receipt', () async => showReceipt(context, i.imagePath!)),
+          action('Edit name or date', () => edit(i)),
           action('Attach photo from gallery', () async {
             final p = await captureReceipt(ImageSource.gallery);
             if (p == null) return;
